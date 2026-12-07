@@ -239,7 +239,7 @@
       "campo": "CENTRO_AV",
       "doc": "CHAR 4, obligatorio (CODIGO DEL CENTRO DEL AV)",
       "origen": "CrossReference: sucursal de la preventa -> centro SAP de esa sucursal.",
-      "porque": "PENDIENTE DE CORREGIR: hoy se manda el centro de la sucursal que factura (Suc_Id, destino) y el contrato pide el centro del AV que pide (Suc_Id_Origen); el aviso de preventa de LDCOM todavía no trae el origen. Confirmado por el desarrollador: el centro es la sucursal. Se resuelve con los mapeos de CrossReference; si la sucursal no tiene mapeo, el envío falla con un mensaje claro y llega al Monitor.",
+      "porque": "PENDIENTE DE CORREGIR: hoy se manda el centro de la sucursal que factura (Suc_Id, destino) y el contrato pide el centro del AV que pide (Suc_Id_Origen); el aviso de preventa de LDCOM todavía no trae el origen. Ticket 5387: Integrations ya lo usa (SDK 1.5.11, rama fix/5387-ldp10-centro-origen), falta LDCOM. En preventas de LD-01 el origen es el que manda Dos Pinos, aunque sea un CEDI (decisión del desarrollador). Origen sin mapeo STORE hace fallar el envío. Confirmado por el desarrollador: el centro es la sucursal. Se resuelve con los mapeos de CrossReference; si la sucursal no tiene mapeo, el envío falla con un mensaje claro y llega al Monitor.",
       "descripcion": "Centro SAP del almacén veterinario que pide.",
       "ejemplo": "1518",
       "estado": "Decidido por nosotros",
