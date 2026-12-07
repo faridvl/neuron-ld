@@ -75,7 +75,7 @@
       "sentido": "LDCOM -> Dos Pinos",
       "estado": "En curso",
       "porcentaje": 70,
-      "hecho": "Reportan las 5 colas de datos maestros y los envíos de la base Notificar (POS-19, POS-24, POS-12 y POS-14). El correo de respaldo se probó con POS-12 y POS-14, con el SMTP de Parámetros Generales que manda LDCOM.",
+      "hecho": "Reportan las 5 colas de datos maestros y los envíos de la base Notificar (POS-19, POS-24, POS-12 y LDP10). El correo de respaldo se probó con POS-12 y LDP10, con el SMTP de Parámetros Generales que manda LDCOM.",
       "falta": "Reporte de POS-10 y de los endpoints LD-xx; destinatarios en el Admin (hoy en el seed 03); URL de producción; codEC por interfaz.",
       "bloqueo": "codEC y llave por ambiente (Dos Pinos)."
     },
@@ -93,7 +93,7 @@
     },
     {
       "carpeta": "08",
-      "codigo": "POS-14",
+      "codigo": "LDP10",
       "nombre": "Pedidos graneles",
       "sentido": "LDCOM -> Dos Pinos",
       "estado": "Implementada",

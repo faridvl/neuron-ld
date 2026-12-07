@@ -24,7 +24,7 @@
     },
     {
       "tema": "Configuración",
-      "regla": "El evento y sus parámetros (MANDANTE y SOCIEDAD_FINANCIERA) se registran en el seed 04__webhooks.sql de Integrations, junto a los de POS-24 y POS-14; el seed borra los parámetros retirados. No se agregan archivos de seed. El Admin no permite editar los parámetros del evento: se cambian por ambiente en ese seed. Qué sucursal y qué artículo son de romana se configura en LDCOM (parámetro de sucursal y parámetro general), no en Integrations. El centro sale del catálogo STORE de CrossReference."
+      "regla": "El evento y sus parámetros (MANDANTE y SOCIEDAD_FINANCIERA) se registran en el seed 04__webhooks.sql de Integrations, junto a los de POS-24 y LDP10; el seed borra los parámetros retirados. No se agregan archivos de seed. El Admin no permite editar los parámetros del evento: se cambian por ambiente en ese seed. Qué sucursal y qué artículo son de romana se configura en LDCOM (parámetro de sucursal y parámetro general), no en Integrations. El centro sale del catálogo STORE de CrossReference."
     },
     {
       "tema": "Duplicados",

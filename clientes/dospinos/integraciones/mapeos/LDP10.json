@@ -1,12 +1,12 @@
 {
-  "codigo": "POS-14",
+  "codigo": "LDP10",
   "nombre": "Pedidos graneles (LDP10)",
   "sentido": "LDCOM -> Dos Pinos (saliente)",
   "endpoint": "POST https://usw3-gw.dm-us.informaticacloud.com/devapi.dospinos.com/agv/v1/p_LDP10_PedidosGraneles (desarrollo; hoy no hay URL de producción)",
   "autenticacion": "OAuth2 client_credentials: token Bearer pedido a https://dm-us.informaticacloud.com/authz-service/oauth/token",
   "dispara": "El hecho PREVENTA_CREADA de LDCOM, solo cuando el id del tipo de preventa está en el parámetro del evento TIPO_PREVENTA_GRANEL_IDS (lista de TipoPreventa_Id separados por coma).",
   "cuando_se_envia": "Al instante, cuando se guarda la preventa granel. Se puede reintentar: un reenvío idéntico vuelve como 'dato de control ya existe' y se toma como enviado.",
-  "fuente_documentacion": "Contrato '(LDP10) Pedidos Graneles.xlsx', hoja 'Formato Informatica' (Diego Arias, 2026-09-21), y la carpeta 'POS-14 Pedidos Graneles' de Bruno corrida contra el desarrollo de Dos Pinos el 2026-11-04 (obligatorios, largos y reenvíos).",
+  "fuente_documentacion": "Contrato '(LDP10) Pedidos Graneles.xlsx', hoja 'Formato Informatica' (Diego Arias, 2026-09-21), y la carpeta 'POS-14 Pedidos Graneles' de Bruno (nombre viejo de la carpeta) corrida contra el desarrollo de Dos Pinos el 2026-11-04 (obligatorios, largos y reenvíos).",
   "estado_general": "Provisional",
   "notas_generales": "Aprobado por el desarrollador el 2026-11-04. El contrato se probó completo en Bruno: todos los campos del control, encabezado y detalle son obligatorios salvo TEXTO_LIBRE. Varios largos del contrato no coinciden con lo que acepta el servicio (CSAGR 14, NROEJ 14 y numérico, CANTIDAD entera). CANTIDAD se manda entera, redondeada (decisión del desarrollador, 2026-11-04).",
   "reglas": [
@@ -239,7 +239,7 @@
       "campo": "CENTRO_AV",
       "doc": "CHAR 4, obligatorio (CODIGO DEL CENTRO DEL AV)",
       "origen": "CrossReference: sucursal de la preventa -> centro SAP de esa sucursal.",
-      "porque": "Confirmado por el desarrollador: el centro es la sucursal. Se resuelve con los mapeos de CrossReference; si la sucursal no tiene mapeo, el envío falla con un mensaje claro y llega al Monitor.",
+      "porque": "PENDIENTE DE CORREGIR: hoy se manda el centro de la sucursal que factura (Suc_Id, destino) y el contrato pide el centro del AV que pide (Suc_Id_Origen); el aviso de preventa de LDCOM todavía no trae el origen. Confirmado por el desarrollador: el centro es la sucursal. Se resuelve con los mapeos de CrossReference; si la sucursal no tiene mapeo, el envío falla con un mensaje claro y llega al Monitor.",
       "descripcion": "Centro SAP del almacén veterinario que pide.",
       "ejemplo": "1518",
       "estado": "Decidido por nosotros",
