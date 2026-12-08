@@ -1,5 +1,5 @@
 {
-  "fecha_corte": "2026-11-06",
+  "fecha_corte": "2026-12-07",
   "criterio": "El % suma: contrato cerrado 15, Integrations 30, lado LDCOM 25, pruebas contra Dos Pinos 20, monitor y documentación 10. Es una estimación sobre la evidencia (PRs, ramas, Bruno), no una medición. Regla: una interfaz con 85 % o más, construida y en PR o en develop, cuenta como Implementada (100 %); lo que dice 'falta' son pendientes del release o de Dos Pinos.",
   "interfaces": [
     {
@@ -161,6 +161,18 @@
       "falta": "Completar el PR 1428, llevarlo al release, URLs de QA y producción, largos oficiales de ROM01 y MANDANTE de producción.",
       "bloqueo": "",
       "para_100": "Lo de LD está terminado. Falta: (1) completar el PR 1428 de LDCOM; (2) llevarlo al release; (3) URLs de QA y producción de Dos Pinos y probar contra QA."
+    },
+    {
+      "carpeta": "14",
+      "codigo": "POS14",
+      "nombre": "Ventas de sacos al WMS",
+      "sentido": "LDCOM -> Dos Pinos",
+      "estado": "En curso",
+      "porcentaje": 60,
+      "hecho": "Integrations: orden de sacos al WMS (evento WAREHOUSE_ORDER), numero de orden sin guiones y POS-15 que lo resuelve, en la rama feat/5411-ordenes-sacos-wms. Probado contra desarrollo de Dos Pinos: order_nbr hasta 13 y MessageId hasta 40.",
+      "falta": "Lado de LDCOM (bodega de facturacion, bodega de recepcion, sucursal de origen, precio y costo con impuesto), PR de Integrations, configurar tipos de preventa y activar el evento, URLs de QA y produccion.",
+      "bloqueo": "Dos Pinos: codigos de almacen (SAP o WMS), order_type real de sacos, UPDATE y CANCEL, y si la orden del staging queda creada.",
+      "para_100": "Falta: (1) LDCOM llena los cinco datos nuevos del aviso; (2) PR de Integrations en develop; (3) respuestas de Dos Pinos sobre codigos de almacen, tipo de orden y creacion en el WMS; (4) configurar TIPO_PREVENTA_SACOS_IDS y activar el evento; (5) URLs de QA y produccion y probar contra QA."
     }
   ]
 }

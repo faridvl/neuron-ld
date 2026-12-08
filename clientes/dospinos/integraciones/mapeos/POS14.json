@@ -1,0 +1,342 @@
+{
+ "codigo": "POS14",
+ "nombre": "Ventas de sacos al WMS (POS14)",
+ "sentido": "LDCOM -> Dos Pinos (saliente)",
+ "endpoint": "POST https://usw3-gw.dm-us.informaticacloud.com/devapi.dospinos.com/agv/v1/p_POS14_VentasSacos (desarrollo; hoy no hay URL de produccion)",
+ "autenticacion": "OAuth2 client_credentials: token Bearer pedido a https://dm-us.informaticacloud.com/authz-service/oauth/token",
+ "dispara": "El hecho PREVENTA_CREADA de LDCOM (evento WAREHOUSE_ORDER), solo cuando el id del tipo de preventa esta en el parametro del evento TIPO_PREVENTA_SACOS_IDS (lista de TipoPreventa_Id separados por coma).",
+ "cuando_se_envia": "Al instante, cuando se guarda la preventa de sacos. No hay deteccion de duplicados en el WMS, por eso el evento nace con un solo intento y sin reintento automatico.",
+ "fuente_documentacion": "Contrato 'Documento construccion (POS14) Ventas Sacos_WMS' (BD Consultores, v1.0, 10/09/2026) y la carpeta 'POS14 Ventas Sacos WMS' de Bruno corrida contra el desarrollo de Dos Pinos el 2026-12-07 (largos de order_nbr y MessageId).",
+ "estado_general": "Provisional",
+ "notas_generales": "Es distinta de LDP10 (granel hacia SAP): esta orden va al WMS de Informatica. El lado de Integraciones esta terminado; falta que LDCOM llene la bodega de facturacion, la bodega de recepcion y la sucursal de origen, y el precio y costo con impuesto. El webhook nace inactivo y sin tipos de preventa configurados. En DEV quedaron 4 ordenes de prueba en el staging del WMS (9120722015, 91207220154, 912072201548, 9120722015480).",
+ "reglas": [
+  {
+   "tema": "Cuando se envia",
+   "regla": "Solo las preventas cuyo tipo esta en TIPO_PREVENTA_SACOS_IDS, al crearlas (editar una preventa no vuelve a avisar). Se decide por TipoPreventa_Id, no por el nombre. Con la lista vacia no se envia ninguna."
+  },
+  {
+   "tema": "Que es exito",
+   "regla": "HTTP 2xx con success 'True' y status_code '200' ('Stage table processing complete'). Un rechazo de validacion llega con HTTP 200, success 'False' y status_code '400': se toma como rechazado, no como enviado. Un cuerpo que no es JSON tambien es rechazo."
+  },
+  {
+   "tema": "Errores tecnicos",
+   "regla": "HTTP 401, 403, 408, 429, 5xx o sin respuesta se toman como fallo transitorio; cualquier otro 4xx es rechazo definitivo."
+  },
+  {
+   "tema": "Que significa el exito",
+   "regla": "'Stage table processing complete' solo dice que la orden entro al staging del WMS; un codigo invalido puede fallar despues dentro del WMS sin que la respuesta lo diga."
+  },
+  {
+   "tema": "Duplicados",
+   "regla": "El WMS no controla duplicados: cada envio crea una orden. Por eso el evento nace con RetryMax 1 e IsRetryable 0."
+  },
+  {
+   "tema": "Largos probados",
+   "regla": "order_nbr maximo 13 caracteres (10 a 13 aceptados, 14 rechazado) y Header.MessageId maximo 40 (41 rechazado), probado en DEV el 2026-12-07."
+  },
+  {
+   "tema": "Numero de orden y POS-15",
+   "regla": "Cada order_nbr se guarda en la tabla WarehouseOrderNumber (unico por inquilino). El WMS puede llamar a POS-15 (PUT de la preventa) con ese numero sin guiones: si es solo digitos se busca ahi. Sin coincidencia responde 404 WAREHOUSE_ORDER_NUMBER_NOT_FOUND; con mas de una preventa, 409 WAREHOUSE_ORDER_NUMBER_AMBIGUOUS."
+  },
+  {
+   "tema": "Formato del numero",
+   "regla": "COMPACT por defecto. WITH_DASHES (emp-suc-tipoDoc-id) se activa con el parametro ORDER_NUMBER_FORMAT del evento. Un valor vacio o desconocido se toma como COMPACT."
+  },
+  {
+   "tema": "Fallas",
+   "regla": "Una falla nunca detiene ni revierte la preventa en el POS. Los fallos llegan al Monitor 360."
+  }
+ ],
+ "preguntas": [
+  {
+   "numero": 1,
+   "tema": "Codigos de almacen",
+   "pregunta": "facility_code y dest_facility_code: son los centros de SAP o codigos propios del WMS (como 11001100 y 11001211)? Hoy los armamos con la sucursal y la bodega del catalogo.",
+   "campos": "facility_code, dest_facility_code"
+  },
+  {
+   "numero": 2,
+   "tema": "Tipo de orden",
+   "pregunta": "Cual es el order_type real para una venta de sacos? ZRCL es de reclamos.",
+   "campos": "order_type"
+  },
+  {
+   "numero": 3,
+   "tema": "UPDATE y CANCEL",
+   "pregunta": "Funcionan UPDATE y CANCEL en el WMS? Hoy LDCOM solo manda CREATE.",
+   "campos": "action_code"
+  },
+  {
+   "numero": 4,
+   "tema": "Cantidades",
+   "pregunta": "El WMS acepta cantidades con decimales?",
+   "campos": "ord_qty"
+  },
+  {
+   "numero": 5,
+   "tema": "Costo y precio",
+   "pregunta": "El WMS usa cost y sale_price, y deben ir con impuesto?",
+   "campos": "cost, sale_price"
+  },
+  {
+   "numero": 6,
+   "tema": "Orden creada",
+   "pregunta": "La orden que entra al staging queda creada en el WMS? Como se confirma?",
+   "campos": "order_nbr"
+  }
+ ],
+ "campos": [
+  {
+   "bloque": "Control (Header)",
+   "campo": "DocumentVersion",
+   "doc": "Texto, obligatorio",
+   "origen": "Parametro del evento DOCUMENT_VERSION (26C si no esta).",
+   "porque": "Es la version del contrato que pide el WMS.",
+   "descripcion": "Version del formato del documento.",
+   "ejemplo": "26C",
+   "estado": "Confirmado",
+   "duda": "",
+   "porque_duda": "",
+   "nota": "Aceptado por el desarrollo de Dos Pinos en las pruebas del 2026-12-07.",
+   "pregunta": null
+  },
+  {
+   "bloque": "Control (Header)",
+   "campo": "OriginSystem",
+   "doc": "Texto, obligatorio",
+   "origen": "Parametro del evento ORIGIN_SYSTEM (LDCOM si no esta).",
+   "porque": "Identifica a LDCOM como el sistema que origina la orden.",
+   "descripcion": "Sistema que manda la orden.",
+   "ejemplo": "LDCOM",
+   "estado": "Confirmado",
+   "duda": "",
+   "porque_duda": "",
+   "nota": "",
+   "pregunta": null
+  },
+  {
+   "bloque": "Control (Header)",
+   "campo": "ClientEnvCode",
+   "doc": "Texto, obligatorio",
+   "origen": "Parametro del evento CLIENT_ENV_CODE (CODP si no esta).",
+   "porque": "Es el codigo de cliente y ambiente que usa el WMS.",
+   "descripcion": "Codigo del cliente en el WMS.",
+   "ejemplo": "CODP",
+   "estado": "Confirmado",
+   "duda": "",
+   "porque_duda": "",
+   "nota": "",
+   "pregunta": null
+  },
+  {
+   "bloque": "Control (Header)",
+   "campo": "Entity",
+   "doc": "Texto, obligatorio",
+   "origen": "Fijo en el codigo: order.",
+   "porque": "El contrato define una sola entidad, la orden.",
+   "descripcion": "Tipo de documento que viaja.",
+   "ejemplo": "order",
+   "estado": "Confirmado",
+   "duda": "",
+   "porque_duda": "",
+   "nota": "",
+   "pregunta": null
+  },
+  {
+   "bloque": "Control (Header)",
+   "campo": "TimeStamp",
+   "doc": "Fecha y hora, obligatorio",
+   "origen": "Fecha y hora de Costa Rica del momento en que se arma el mensaje, formato yyyy-MM-ddTHH:mm:ss.",
+   "porque": "Es el formato del ejemplo del contrato.",
+   "descripcion": "Cuando se armo el mensaje.",
+   "ejemplo": "2026-12-07T10:15:30",
+   "estado": "Confirmado",
+   "duda": "",
+   "porque_duda": "",
+   "nota": "",
+   "pregunta": null
+  },
+  {
+   "bloque": "Control (Header)",
+   "campo": "MessageId",
+   "doc": "Texto, obligatorio, maximo 40",
+   "origen": "POS14-<order_nbr sin guiones>-<yyyyMMddHHmmss>. La marca es la hora de Costa Rica de la creacion del aviso (CreatedAt), asi que un reintento manda el mismo valor.",
+   "porque": "El WMS pide un identificador unico por mensaje; con el numero de orden y la marca queda legible y estable.",
+   "descripcion": "Identificador del mensaje.",
+   "ejemplo": "POS14-10010112345-20261207101530",
+   "estado": "Confirmado",
+   "duda": "",
+   "porque_duda": "",
+   "nota": "Probado en DEV: 41 caracteres se rechazan ('maximo 40'). Con order_nbr de 13 el MessageId mide 34. Si algun dia excede 40, el aviso no se arma y el motivo queda en Events.",
+   "pregunta": null
+  },
+  {
+   "bloque": "Encabezado de la orden (order_hdr)",
+   "campo": "facility_code",
+   "doc": "Texto, obligatorio",
+   "origen": "Sucursal que factura: codigo externo del STORE en el catalogo de sucursales, mas la bodega BodegaId de la preventa como WAREHOUSE compuesto '<store>:'. Se quitan los dos puntos y los ceros a la izquierda.",
+   "porque": "El WMS identifica el almacen que despacha con un solo codigo.",
+   "descripcion": "Almacen del WMS que despacha los sacos.",
+   "ejemplo": "11001100",
+   "estado": "Pregunta a Dos Pinos",
+   "duda": "No sabemos si el codigo del WMS es el centro de SAP o un codigo propio del WMS; armarlo de sucursal + bodega es nuestra suposicion.",
+   "porque_duda": 1,
+   "nota": "El ejemplo del contrato es 11001100.",
+   "pregunta": null
+  },
+  {
+   "bloque": "Encabezado de la orden (order_hdr)",
+   "campo": "company_code",
+   "doc": "Texto, obligatorio",
+   "origen": "Parametro del evento COMPANY_CODE (CODP si no esta).",
+   "porque": "Es el codigo de compania del WMS.",
+   "descripcion": "Compania de Dos Pinos en el WMS.",
+   "ejemplo": "CODP",
+   "estado": "Confirmado",
+   "duda": "",
+   "porque_duda": "",
+   "nota": "",
+   "pregunta": null
+  },
+  {
+   "bloque": "Encabezado de la orden (order_hdr)",
+   "campo": "order_nbr",
+   "doc": "Texto, obligatorio, maximo 13",
+   "origen": "COMPACT (por defecto): empresa + sucursal en 3 digitos + tipo de documento en 2 digitos + numero de preventa, sin ceros a la izquierda en la empresa y la preventa. Con el parametro ORDER_NUMBER_FORMAT = WITH_DASHES va como emp-suc-tipoDoc-id.",
+   "porque": "El WMS acepta 13 caracteres y la llave de la preventa tiene cuatro partes; con ancho fijo el numero se puede descomponer y no choca entre sucursales.",
+   "descripcion": "Numero de la orden en el WMS.",
+   "ejemplo": "10010112345",
+   "estado": "Confirmado",
+   "duda": "",
+   "porque_duda": "",
+   "nota": "Probado en DEV: de 10 a 13 caracteres aceptados, 14 rechazado ('maximo 13'). Ejemplo 1-20-1-99999 sale 10200199999. Una sucursal mayor a 999 o un tipo mayor a 99 no cabe: el aviso no se arma. El tipo de documento real de las preventas es 1. Cada numero se registra en la tabla WarehouseOrderNumber para que POS-15 vuelva a la preventa; un numero que ya uso otra preventa no se reutiliza.",
+   "pregunta": null
+  },
+  {
+   "bloque": "Encabezado de la orden (order_hdr)",
+   "campo": "order_type",
+   "doc": "Texto, obligatorio",
+   "origen": "Catalogo WAREHOUSE_ORDER_TYPE (48): TipoPreventa_Id de la preventa a codigo externo; si el tipo no esta mapeado, el default del catalogo (ZRCL).",
+   "porque": "El WMS clasifica las ordenes por tipo.",
+   "descripcion": "Clase de orden en el WMS.",
+   "ejemplo": "ZRCL",
+   "estado": "Pregunta a Dos Pinos",
+   "duda": "ZRCL es un tipo de reclamos; no sabemos cual es el tipo real para una venta de sacos.",
+   "porque_duda": 2,
+   "nota": "ZRCL es el tipo del ejemplo del contrato y significa reclamos.",
+   "pregunta": null
+  },
+  {
+   "bloque": "Encabezado de la orden (order_hdr)",
+   "campo": "ord_date",
+   "doc": "Fecha yyyy-MM-dd, obligatorio",
+   "origen": "Fecha de despacho de la preventa; si no tiene, la fecha de la preventa.",
+   "porque": "El WMS necesita la fecha en que se prepara la orden.",
+   "descripcion": "Fecha de la orden.",
+   "ejemplo": "2026-12-07",
+   "estado": "Decidido por nosotros",
+   "duda": "",
+   "porque_duda": "",
+   "nota": "",
+   "pregunta": null
+  },
+  {
+   "bloque": "Encabezado de la orden (order_hdr)",
+   "campo": "dest_facility_code",
+   "doc": "Texto, obligatorio",
+   "origen": "Sucursal de origen de la preventa (SucursalOrigen) con el mismo armado que facility_code, usando la bodega BodegaRecepcionOrigenId.",
+   "porque": "Es el almacen que pide los sacos.",
+   "descripcion": "Almacen del WMS que recibe.",
+   "ejemplo": "11001211",
+   "estado": "Pregunta a Dos Pinos",
+   "duda": "Igual que facility_code: no sabemos si el WMS usa el centro de SAP o su propio codigo. Una preventa sin sucursal de origen no se arma.",
+   "porque_duda": 1,
+   "nota": "El ejemplo del contrato es 11001211.",
+   "pregunta": null
+  },
+  {
+   "bloque": "Encabezado de la orden (order_hdr)",
+   "campo": "action_code",
+   "doc": "Texto, obligatorio",
+   "origen": "Fijo en el codigo: CREATE.",
+   "porque": "Solo se avisa la creacion de la preventa.",
+   "descripcion": "Accion sobre la orden.",
+   "ejemplo": "CREATE",
+   "estado": "Pregunta a Dos Pinos",
+   "duda": "No sabemos si UPDATE y CANCEL funcionan en el WMS; hoy no se usan.",
+   "porque_duda": 3,
+   "nota": "UPDATE y CANCEL existen en el contrato pero LDCOM no los manda.",
+   "pregunta": null
+  },
+  {
+   "bloque": "Detalle (una por articulo)",
+   "campo": "item_alternate_code",
+   "doc": "Texto, obligatorio",
+   "origen": "Codigo principal del articulo de la linea (ArticuloCodigoPrincipal), sin ceros a la izquierda.",
+   "porque": "El WMS identifica el material por su codigo SAP, igual que el ejemplo del contrato.",
+   "descripcion": "Codigo del saco.",
+   "ejemplo": "17001888",
+   "estado": "Decidido por nosotros",
+   "duda": "",
+   "porque_duda": "",
+   "nota": "Las lineas van ordenadas por posicion. Sin codigo, el aviso no se arma.",
+   "pregunta": null
+  },
+  {
+   "bloque": "Detalle (una por articulo)",
+   "campo": "ord_qty",
+   "doc": "Numero, obligatorio",
+   "origen": "Cantidad de la linea de la preventa, formato invariante (punto decimal, sin ceros de mas).",
+   "porque": "Es lo que se pide despachar.",
+   "descripcion": "Cuantos sacos.",
+   "ejemplo": "10",
+   "estado": "Provisional",
+   "duda": "Falta confirmar si el WMS acepta decimales (el caso D02 de Bruno lo prueba).",
+   "porque_duda": 4,
+   "nota": "Una cantidad menor o igual a 0 no se arma.",
+   "pregunta": null
+  },
+  {
+   "bloque": "Detalle (una por articulo)",
+   "campo": "cost",
+   "doc": "Numero",
+   "origen": "Costo unitario con impuesto de la linea (CostoUnitarioConImpuesto del SDK 1.5.12).",
+   "porque": "El contrato lo lleva en el detalle.",
+   "descripcion": "Costo de cada saco con impuesto.",
+   "ejemplo": "1250.5",
+   "estado": "Provisional",
+   "duda": "Falta el lado de LDCOM y confirmar con Dos Pinos si el WMS lo usa.",
+   "porque_duda": 5,
+   "nota": "LDCOM todavia no manda este dato; sin el, el aviso no se arma.",
+   "pregunta": null
+  },
+  {
+   "bloque": "Detalle (una por articulo)",
+   "campo": "sale_price",
+   "doc": "Numero",
+   "origen": "Precio unitario con impuesto de la linea (PrecioUnitarioConImpuesto del SDK 1.5.12).",
+   "porque": "El contrato lo lleva en el detalle.",
+   "descripcion": "Precio de cada saco con impuesto.",
+   "ejemplo": "1600",
+   "estado": "Provisional",
+   "duda": "Falta el lado de LDCOM y confirmar con Dos Pinos si el WMS lo usa.",
+   "porque_duda": 5,
+   "nota": "LDCOM todavia no manda este dato; sin el, el aviso no se arma.",
+   "pregunta": null
+  },
+  {
+   "bloque": "Detalle (una por articulo)",
+   "campo": "action_code",
+   "doc": "Texto, obligatorio",
+   "origen": "Fijo en el codigo: CREATE.",
+   "porque": "Solo se avisa la creacion.",
+   "descripcion": "Accion sobre la linea.",
+   "ejemplo": "CREATE",
+   "estado": "Pregunta a Dos Pinos",
+   "duda": "Misma duda que en el encabezado.",
+   "porque_duda": 3,
+   "nota": "",
+   "pregunta": null
+  }
+ ]
+}
