@@ -43,3 +43,10 @@ código es como es.
 17. **Argumentos con espacios en PowerShell**: pasarlos entre comillas dobles dentro de comillas simples
     (`'"MANGUERA LECHE"'`); si no, Python recibe dos argumentos.
 18. pywinauto avisa que el POS es de 32 bits y Python de 64: es solo una advertencia.
+19. **Controles guardados que ya no responden**: `Pos` guarda los handles por proceso y solo valida que existan. Si se
+    ubicaron antes de que la pantalla principal terminara de armarse (justo después del login), siguen existiendo pero
+    los clics y el texto no hacen nada, sin error ni mensaje. Señal: `agregar_articulo` no escribe en el campo. Arreglo:
+    `pos.conectar(forzar=True)` (o borrar `%TEMP%\poslib-<pid>.json`) y repetir el paso.
+20. **Cliente sin crédito**: `cambiar_documento` a crédito responde "El Cliente no Tiene Tipo de Crédito Habilitado" y deja
+    abierto el diálogo Tipos de Documentos; cerrarlo con Salir antes de seguir. Para probar un cambio de documento con
+    ese cliente sirve Apartado.

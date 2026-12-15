@@ -7,17 +7,63 @@ from .. import base
 
 NOMBRE = "cambiar_documento"
 PANTALLA = "Tipos de Documentos (modal); abre Bn_Documento"
-BOTON_POR_TIPO = {"contado": "VENTA DE CONT", "credito": "FACTURA DE CR"}
+# El botón de contado cambió de nombre entre versiones del POS: se prueban los dos.
+BOTON_POR_TIPO = {"contado": ("FACTURA DE CONT", "VENTA DE CONT"), "credito": ("FACTURA DE CR",)}
 TEXTO_ESPERADO = {"contado": "contado", "credito": "dito"}
+
+
+class _ListaPorUia:
+    """La lista de subtipos leída por UIA. ListViewWrapper lee la memoria del otro proceso y falla cuando el POS es
+    de 32 bits y Python de 64 (POS compilado para x86, como el de los releases)."""
+
+    def __init__(self, handle):
+        self._filas = [hijo for hijo in base._envoltura(handle).children() if hijo.element_info.control_type == "ListItem"]
+
+    def item_count(self):
+        return len(self._filas)
+
+    def texto(self, indice):
+        return self._filas[indice].window_text()
+
+    def select(self, indice):
+        self._filas[indice].select()
+
+
+class _ListaWin32:
+    def __init__(self, handle):
+        self._vista = ListViewWrapper(handle)
+
+    def item_count(self):
+        return self._vista.item_count()
+
+    def texto(self, indice):
+        return self._vista.get_item(indice).text()
+
+    def select(self, indice):
+        self._vista.select(indice)
 
 
 def _lista_con_filas(dialogo):
     for h in base.descendientes(dialogo):
         if "SysListView32" in base.clase(h):
-            vista = ListViewWrapper(h)
-            if vista.item_count() > 0:
-                return vista
+            for lector in (_ListaPorUia, _ListaWin32):
+                try:
+                    vista = lector(h)
+                    if vista.item_count() > 0:
+                        return vista
+                except (OSError, RuntimeError):
+                    continue
     return None
+
+
+def _pulsar_tipo(dialogo, comienzos):
+    for numero, comienzo in enumerate(comienzos, 1):
+        try:
+            base.clic_boton(dialogo, comienzo)
+            return
+        except base.PasoFallido:
+            if numero == len(comienzos):
+                raise
 
 
 def ejecutar(pos, tipo="credito", subtipo=None, esperado=None):
@@ -29,17 +75,16 @@ def ejecutar(pos, tipo="credito", subtipo=None, esperado=None):
     dialogo = base.esperar_ventana(pos.pid, "Tipos de Documentos")
     if not dialogo:
         raise base.PasoFallido("No abrió 'Tipos de Documentos'")
-    base.clic_boton(dialogo, BOTON_POR_TIPO.get(tipo, tipo))
+    _pulsar_tipo(dialogo, BOTON_POR_TIPO.get(tipo, (tipo,)))
 
     vista = base.esperar(lambda: _lista_con_filas(dialogo), 10)
     if vista is not None:
-        textos = [vista.get_item(i).text() for i in range(vista.item_count())]
+        fila = 0
         if subtipo:
+            textos = [vista.texto(i) for i in range(vista.item_count())]
             fila = next((i for i, t in enumerate(textos) if subtipo.lower() in t.lower()), None)
-        else:
-            fila = 0
-        if fila is None:
-            raise base.PasoFallido("No hay subtipo %r entre %s" % (subtipo, textos))
+            if fila is None:
+                raise base.PasoFallido("No hay subtipo %r entre %s" % (subtipo, textos))
         vista.select(fila)
         base.clic_boton(dialogo, "Aceptar")
     if not base.esperar(lambda: esperado in pos.texto("lbl_Documento").lower(), 15):
